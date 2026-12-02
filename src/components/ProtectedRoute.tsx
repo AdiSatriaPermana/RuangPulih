@@ -7,12 +7,6 @@ export default function ProtectedRoute() {
   const [checking, setChecking] = useState(true);
 
   const checkAdmin = useCallback(async () => {
-    // 1. Cek mode simulasi Demo Admin terlebih dahulu
-    if (localStorage.getItem('demoAdmin') === 'true') {
-      setChecking(false);
-      return;
-    }
-
     try {
       const {
         data: { user },
@@ -24,13 +18,14 @@ export default function ProtectedRoute() {
         return;
       }
 
-      // Primary check: user_metadata.role
-      if (user.user_metadata?.role === 'admin') {
+      if (
+        user.user_metadata?.role === 'admin' ||
+        user.app_metadata?.role === 'admin'
+      ) {
         setChecking(false);
         return;
       }
 
-      // Fallback check: profiles table
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('is_admin')
@@ -42,7 +37,6 @@ export default function ProtectedRoute() {
         return;
       }
 
-      // Logged in but not admin
       navigate('/akses-ditolak', { replace: true });
     } catch {
       navigate('/masuk', { replace: true });
@@ -82,10 +76,7 @@ export default function ProtectedRoute() {
               d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
             />
           </svg>
-          <p
-            className="text-sm font-medium"
-            style={{ color: '#181C1A' }}
-          >
+          <p className="text-sm font-medium" style={{ color: '#181C1A' }}>
             Memeriksa akses…
           </p>
         </div>

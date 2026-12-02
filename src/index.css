@@ -8,3 +8,42 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+/* Dark Mode Overrides untuk RuangPulih */
+html.dark body,
+html.dark .bg-\[\#F9FAF8\],
+html.dark .bg-\[\#FBFBF9\],
+html.dark .bg-\[\#FBFBF9\]\/95 {
+  background-color: #111614 !important;
+  color: #f1f5f3 !important;
+}
+
+html.dark .bg-white {
+  background-color: #18201d !important;
+}
+
+html.dark .text-\[\#181C1A\] {
+  color: #f1f5f3 !important;
+}
+
+html.dark .text-\[\#4B5550\],
+html.dark .text-\[\#5A635E\] {
+  color: #9ca8a2 !important;
+}
+
+html.dark .border-\[\#E5E9E6\],
+html.dark .border-\[\#D4DDD8\],
+html.dark .border-\[\#DCE3DF\] {
+  border-color: #26322d !important;
+}
+
+html.dark .bg-\[\#E9F3EE\] {
+  background-color: #1c3329 !important;
+}
+
+html.dark .text-\[\#1F5E47\] {
+  color: #4ade80 !important;
+}
+
+html.dark .bg-\[\#1F5E47\] {
+  background-color: #267356 !important;
+}

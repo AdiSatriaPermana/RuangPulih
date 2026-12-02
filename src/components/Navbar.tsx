@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X } from 'lucide-react'; // Pasang jika belum ada, atau pakai svg
+import { Menu, X } from 'lucide-react';
 import supabase from '../lib/supabase';
 
 interface NavbarProps {
@@ -11,16 +11,12 @@ export default function Navbar({ onOpenHelp }: NavbarProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
-  const [isOpen, setIsOpen] = useState(false); // State untuk menu mobile
+  const [isOpen, setIsOpen] = useState(false);
 
   const isActive = (path: string) => location.pathname === path;
 
   useEffect(() => {
     const checkStatus = async () => {
-      if (localStorage.getItem('demoAdmin') === 'true') {
-        setIsAdminLoggedIn(true);
-        return;
-      }
       const {
         data: { session },
       } = await supabase.auth.getSession();
@@ -32,15 +28,13 @@ export default function Navbar({ onOpenHelp }: NavbarProps) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      const isDemo = localStorage.getItem('demoAdmin') === 'true';
-      setIsAdminLoggedIn(isDemo || !!session?.user);
+      setIsAdminLoggedIn(!!session?.user);
     });
 
     return () => subscription.unsubscribe();
   }, [location.pathname]);
 
   const handleLogout = async () => {
-    localStorage.removeItem('demoAdmin');
     await supabase.auth.signOut();
     setIsAdminLoggedIn(false);
     setIsOpen(false);
@@ -52,7 +46,11 @@ export default function Navbar({ onOpenHelp }: NavbarProps) {
       <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6 sm:py-4">
         <div className="flex items-center justify-between">
           {/* Brand Logo */}
-          <Link to="/" className="flex items-center gap-2" onClick={() => setIsOpen(false)}>
+          <Link
+            to="/"
+            className="flex items-center gap-2"
+            onClick={() => setIsOpen(false)}
+          >
             <svg
               className="h-7 w-7 sm:h-8 sm:w-8 shrink-0"
               viewBox="0 0 64 64"
@@ -145,15 +143,15 @@ export default function Navbar({ onOpenHelp }: NavbarProps) {
 
           {/* Tombol Menu Mobile (Hamburger) */}
           <div className="flex md:hidden items-center gap-3">
-            {!isAdminLoggedIn ? (
+            {!isAdminLoggedIn && (
               <Link
                 to="/masuk"
                 className="rounded-lg border border-[#D4DDD8] bg-white px-3 py-1.5 text-xs font-semibold text-[#181C1A] transition-colors"
               >
                 Masuk
               </Link>
-            ) : null}
-            
+            )}
+
             <button
               type="button"
               onClick={() => setIsOpen(!isOpen)}
@@ -167,7 +165,7 @@ export default function Navbar({ onOpenHelp }: NavbarProps) {
 
         {/* Panel Navigasi Mobile Dropdown */}
         {isOpen && (
-          <div className="md:hidden mt-3 border-t border-[#E5E9E6]/60 pt-3 pb-2 space-y-1 animate-fade-in">
+          <div className="md:hidden mt-3 border-t border-[#E5E9E6]/60 pt-3 pb-2 space-y-1">
             <Link
               to="/"
               onClick={() => setIsOpen(false)}
