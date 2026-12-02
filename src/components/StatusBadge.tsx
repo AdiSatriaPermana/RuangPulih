@@ -1,38 +1,50 @@
-﻿import React from 'react';
-
-type Status = 'Diterima' | 'Diproses' | 'Selesai';
+﻿export type Status = 'Diajukan' | 'Diproses' | 'Diterima' | 'Ditolak' | 'Selesai';
 
 interface StatusBadgeProps {
   status: Status;
 }
 
-const styles: Record<Status, React.CSSProperties> = {
-  Diterima: {
-    backgroundColor: '#FDF8EE',
-    color: '#7A541C',
-    border: '1px solid #F2DFC1',
+const STATUS_STYLES: Record<Status, { bg: string; text: string; border: string }> = {
+  Diajukan: {
+    bg: '#F3F4F6',
+    text: '#374151',
+    border: '#E5E7EB',
   },
   Diproses: {
-    backgroundColor: '#EDF2F7',
-    color: '#2C4A6E',
-    border: '1px solid #C5D5E8',
+    bg: '#EFF6FF',
+    text: '#1D4ED8',
+    border: '#BFDBFE',
+  },
+  Diterima: {
+    bg: '#ECFDF5',
+    text: '#047857',
+    border: '#A7F3D0',
+  },
+  Ditolak: {
+    bg: '#FEF2F2',
+    text: '#B91C1C',
+    border: '#FECACA',
   },
   Selesai: {
-    backgroundColor: '#E9F3EE',
-    color: '#1F5E47',
-    border: '1px solid #C0D9CB',
+    bg: '#E9F3EE',
+    text: '#1F5E47',
+    border: '#C6DFD3',
   },
 };
 
-const StatusBadge: React.FC<StatusBadgeProps> = ({ status }) => {
+export default function StatusBadge({ status }: StatusBadgeProps) {
+  const style = STATUS_STYLES[status] || STATUS_STYLES.Diajukan;
+
   return (
     <span
-      style={styles[status]}
-      className="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full"
+      className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold"
+      style={{
+        backgroundColor: style.bg,
+        color: style.text,
+        borderColor: style.border,
+      }}
     >
       {status}
     </span>
   );
-};
-
-export default StatusBadge;
+}

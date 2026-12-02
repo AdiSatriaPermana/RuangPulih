@@ -7,39 +7,39 @@ import {
   Users,
   CheckCircle,
   Clock,
+  MessageSquareWarning,
+  X,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { INITIAL_SERVICES } from '../../types/database';
-import StatusBadge from '../../components/StatusBadge';
-
-type BadgeStatus = 'Diterima' | 'Diproses' | 'Selesai';
-type DbStatus = 'Submitted' | 'In review' | 'Completed';
+import StatusBadge, { type Status } from '../../components/StatusBadge';
 
 interface RequestRecord {
   id: string;
   reference_number: string;
   service_title: string;
   applicant_name: string;
-  applicant_nim: string | null;
+  applicant_nim: string;
   status: string;
+  admin_note: string | null;
   created_at: string;
 }
 
-const STATUS_OPTIONS: { label: BadgeStatus; dbValue: DbStatus }[] = [
-  { label: 'Diterima', dbValue: 'Submitted' },
-  { label: 'Diproses', dbValue: 'In review' },
-  { label: 'Selesai', dbValue: 'Completed' },
+const STATUS_OPTIONS: Status[] = [
+  'Diajukan',
+  'Diproses',
+  'Diterima',
+  'Ditolak',
+  'Selesai',
 ];
 
-function normalizeToBadgeStatus(rawStatus: string): BadgeStatus {
+function normalizeStatus(rawStatus: string): Status {
   const s = (rawStatus || '').toLowerCase();
-  if (s === 'diproses' || s === 'in_review' || s === 'in review' || s === 'referred') {
-    return 'Diproses';
-  }
-  if (s === 'selesai' || s === 'completed') {
-    return 'Selesai';
-  }
-  return 'Diterima';
+  if (s === 'diproses' || s === 'in_review' || s === 'in review') return 'Diproses';
+  if (s === 'diterima' || s === 'approved' || s === 'accepted') return 'Diterima';
+  if (s === 'ditolak' || s === 'rejected') return 'Ditolak';
+  if (s === 'selesai' || s === 'completed') return 'Selesai';
+  return 'Diajukan';
 }
 
 function formatTanggal(iso: string): string {
@@ -63,13 +63,17 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
+  // State modal catatan penolakan
+  const [rejectModalReq, setRejectModalReq] = useState<RequestRecord | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
+
   const fetchDashboardData = useCallback(async () => {
     setLoading(true);
 
     const { data: reqData, error: reqError } = await supabase
       .from('requests')
       .select(
-        'id, reference_number, service_title, applicant_name, applicant_nim, status, created_at'
+        'id, reference_number, service_title, applicant_name, applicant_nim, status, admin_note, created_at'
       )
       .order('created_at', { ascending: false });
 
@@ -94,19 +98,18 @@ export default function AdminDashboard() {
     fetchDashboardData();
   }, [fetchDashboardData]);
 
-  const handleStatusChange = async (
+  const saveStatusUpdate = async (
     req: RequestRecord,
-    newBadgeStatus: BadgeStatus
+    newStatus: Status,
+    note: string | null
   ) => {
-    const matched = STATUS_OPTIONS.find((opt) => opt.label === newBadgeStatus);
-    const dbStatus: DbStatus = matched ? matched.dbValue : 'Submitted';
-
     setUpdatingId(req.id);
 
     const { error } = await supabase
       .from('requests')
       .update({
-        status: dbStatus,
+        status: newStatus,
+        admin_note: note,
         updated_at: new Date().toISOString(),
       })
       .eq('id', req.id);
@@ -114,14 +117,50 @@ export default function AdminDashboard() {
     if (!error) {
       setRequests((prev) =>
         prev.map((item) =>
-          item.id === req.id ? { ...item, status: dbStatus } : item
+          item.id === req.id
+            ? { ...item, status: newStatus, admin_note: note }
+            : item
         )
       );
-    } else {
-      console.error('Gagal memperbarui status:', error);
+
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      await supabase.from('audit_logs').insert([
+        {
+          admin_email: user?.email || 'admin@ruangpulih',
+          action:
+            newStatus === 'Ditolak' && note
+              ? `Menolak ajuan (${note})`
+              : `Mengubah status ajuan menjadi "${newStatus}"`,
+          target_object: req.reference_number,
+        },
+      ]);
     }
 
     setUpdatingId(null);
+  };
+
+  const handleStatusSelect = (req: RequestRecord, nextStatus: Status) => {
+    if (nextStatus === 'Ditolak') {
+      setRejectModalReq(req);
+      setRejectReason(req.admin_note || '');
+      return;
+    }
+    // Jika diubah ke selain Ditolak, hapus catatan penolakan lama
+    saveStatusUpdate(req, nextStatus, null);
+  };
+
+  const handleConfirmReject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rejectModalReq) return;
+    await saveStatusUpdate(
+      rejectModalReq,
+      'Ditolak',
+      rejectReason.trim() || 'Berkas atau persyaratan belum memenuhi ketentuan.'
+    );
+    setRejectModalReq(null);
+    setRejectReason('');
   };
 
   const now = new Date();
@@ -133,7 +172,7 @@ export default function AdminDashboard() {
   }).length;
 
   const pendingVerificationCount = requests.filter(
-    (r) => normalizeToBadgeStatus(r.status) === 'Diterima'
+    (r) => normalizeStatus(r.status) === 'Diajukan'
   ).length;
 
   const stats = [
@@ -169,11 +208,12 @@ export default function AdminDashboard() {
       style={{ backgroundColor: '#F9FAF8', color: '#181C1A' }}
     >
       <div className="max-w-5xl mx-auto px-6 py-10">
+        {/* Header */}
         <div className="mb-8">
           <div className="flex items-center gap-3 mb-1">
             <LayoutDashboard size={24} style={{ color: '#1F5E47' }} />
             <h1 className="text-2xl font-bold" style={{ color: '#181C1A' }}>
-              Dashboard Pengelola
+              Dasbor Pengelola
             </h1>
           </div>
           <p style={{ color: '#4B5550' }} className="text-sm">
@@ -181,6 +221,7 @@ export default function AdminDashboard() {
           </p>
         </div>
 
+        {/* Stats Cards */}
         <div className="grid grid-cols-2 gap-4 mb-8 sm:grid-cols-4">
           {stats.map((stat) => (
             <div
@@ -199,6 +240,7 @@ export default function AdminDashboard() {
           ))}
         </div>
 
+        {/* Quick Nav */}
         <div className="flex gap-3 mb-8">
           <Link
             to="/admin/kelola"
@@ -222,6 +264,7 @@ export default function AdminDashboard() {
           </Link>
         </div>
 
+        {/* Recent Requests */}
         <div
           className="rounded-2xl border overflow-hidden"
           style={{ borderColor: '#E5E9E6', backgroundColor: '#fff' }}
@@ -254,47 +297,29 @@ export default function AdminDashboard() {
               <table className="w-full text-sm">
                 <thead>
                   <tr style={{ backgroundColor: '#F9FAF8' }}>
-                    <th
-                      className="text-left px-6 py-3 font-medium text-xs uppercase tracking-wide"
-                      style={{ color: '#4B5550' }}
-                    >
+                    <th className="text-left px-6 py-3 font-medium text-xs uppercase tracking-wide text-[#4B5550]">
                       Nomor Ref
                     </th>
-                    <th
-                      className="text-left px-6 py-3 font-medium text-xs uppercase tracking-wide"
-                      style={{ color: '#4B5550' }}
-                    >
+                    <th className="text-left px-6 py-3 font-medium text-xs uppercase tracking-wide text-[#4B5550]">
                       Pemohon
                     </th>
-                    <th
-                      className="text-left px-6 py-3 font-medium text-xs uppercase tracking-wide"
-                      style={{ color: '#4B5550' }}
-                    >
+                    <th className="text-left px-6 py-3 font-medium text-xs uppercase tracking-wide text-[#4B5550]">
                       Layanan
                     </th>
-                    <th
-                      className="text-left px-6 py-3 font-medium text-xs uppercase tracking-wide"
-                      style={{ color: '#4B5550' }}
-                    >
+                    <th className="text-left px-6 py-3 font-medium text-xs uppercase tracking-wide text-[#4B5550]">
                       Status
                     </th>
-                    <th
-                      className="text-left px-6 py-3 font-medium text-xs uppercase tracking-wide"
-                      style={{ color: '#4B5550' }}
-                    >
+                    <th className="text-left px-6 py-3 font-medium text-xs uppercase tracking-wide text-[#4B5550]">
                       Tanggal
                     </th>
-                    <th
-                      className="text-left px-6 py-3 font-medium text-xs uppercase tracking-wide"
-                      style={{ color: '#4B5550' }}
-                    >
+                    <th className="text-left px-6 py-3 font-medium text-xs uppercase tracking-wide text-[#4B5550]">
                       Ubah Status
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   {requests.map((req, i) => {
-                    const currentStatus = normalizeToBadgeStatus(req.status);
+                    const currentStatus = normalizeStatus(req.status);
                     return (
                       <tr
                         key={req.id}
@@ -302,39 +327,39 @@ export default function AdminDashboard() {
                           borderTop: i > 0 ? '1px solid #E5E9E6' : undefined,
                         }}
                       >
-                        <td
-                          className="px-6 py-4 font-mono text-xs font-semibold"
-                          style={{ color: '#1F5E47' }}
-                        >
+                        <td className="px-6 py-4 font-mono text-xs font-semibold text-[#1F5E47]">
                           {req.reference_number}
                         </td>
                         <td className="px-6 py-4">
-                          <div
-                            className="font-medium"
-                            style={{ color: '#181C1A' }}
-                          >
+                          <div className="font-medium text-[#181C1A]">
                             {req.applicant_name}
                           </div>
-                          <div
-                            className="text-xs"
-                            style={{ color: '#4B5550' }}
-                          >
-                            NIM: {req.applicant_nim || '-'}
+                          <div className="text-xs text-[#4B5550]">
+                            NIM: {req.applicant_nim}
                           </div>
                         </td>
-                        <td
-                          className="px-6 py-4 font-medium"
-                          style={{ color: '#181C1A' }}
-                        >
+                        <td className="px-6 py-4 font-medium text-[#181C1A]">
                           {req.service_title}
                         </td>
                         <td className="px-6 py-4">
-                          <StatusBadge status={currentStatus} />
+                          <div className="flex flex-col items-start gap-1">
+                            <StatusBadge status={currentStatus} />
+                            {currentStatus === 'Ditolak' && req.admin_note && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setRejectModalReq(req);
+                                  setRejectReason(req.admin_note || '');
+                                }}
+                                className="text-[11px] text-[#B91C1C] underline hover:opacity-80 text-left max-w-[180px] truncate"
+                                title="Klik untuk mengedit alasan penolakan"
+                              >
+                                Alasan: {req.admin_note}
+                              </button>
+                            )}
+                          </div>
                         </td>
-                        <td
-                          className="px-6 py-4 whitespace-nowrap"
-                          style={{ color: '#4B5550' }}
-                        >
+                        <td className="px-6 py-4 whitespace-nowrap text-[#4B5550]">
                           {formatTanggal(req.created_at)}
                         </td>
                         <td className="px-6 py-4">
@@ -342,16 +367,16 @@ export default function AdminDashboard() {
                             value={currentStatus}
                             disabled={updatingId === req.id}
                             onChange={(e) =>
-                              handleStatusChange(
+                              handleStatusSelect(
                                 req,
-                                e.target.value as BadgeStatus
+                                e.target.value as Status
                               )
                             }
                             className="rounded-lg border border-[#D4DDD8] bg-[#F9FAF8] px-2.5 py-1.5 text-xs font-medium text-[#181C1A] outline-none focus:border-[#1F5E47] disabled:opacity-50"
                           >
                             {STATUS_OPTIONS.map((opt) => (
-                              <option key={opt.dbValue} value={opt.label}>
-                                {opt.label}
+                              <option key={opt} value={opt}>
+                                {opt}
                               </option>
                             ))}
                           </select>
@@ -365,6 +390,71 @@ export default function AdminDashboard() {
           )}
         </div>
       </div>
+
+      {/* Modal Input / Edit Alasan Penolakan */}
+      {rejectModalReq && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+          <div className="w-full max-w-md rounded-2xl border border-[#E5E9E6] bg-white p-6 shadow-lg">
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FEF2F2] text-[#B91C1C]">
+                  <MessageSquareWarning size={18} />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-[#181C1A]">
+                    Alasan Penolakan Ajuan
+                  </h3>
+                  <p className="text-xs text-[#4B5550]">
+                    No. Ref: {rejectModalReq.reference_number}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRejectModalReq(null)}
+                className="rounded-lg p-1 text-[#4B5550] hover:bg-[#F2F5F3]"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmReject} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#181C1A] mb-1.5">
+                  Deskripsi / Alasan Ditolak <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={rejectReason}
+                  onChange={(e) => setRejectReason(e.target.value)}
+                  placeholder="Contoh: Lampiran KTM tidak terbaca atau berkas belum lengkap. Silakan ajukan ulang."
+                  className="w-full rounded-xl border border-[#D4DDD8] bg-[#F9FAF8] p-3 text-sm text-[#181C1A] outline-none focus:border-[#1F5E47] focus:bg-white"
+                />
+                <p className="mt-1 text-[11px] text-[#5A635E]">
+                  Catatan ini akan ditampilkan kepada mahasiswa pada halaman Lacak Status.
+                </p>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setRejectModalReq(null)}
+                  className="rounded-xl border border-[#D4DDD8] bg-white px-4 py-2 text-xs font-semibold text-[#4B5550] hover:bg-[#F2F5F3]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-xl bg-[#B91C1C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#991B1B]"
+                >
+                  Simpan Penolakan
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -119,6 +119,7 @@ export default function RequestForm() {
           applicant_email: form.email.trim(),
           applicant_phone: form.noHp.trim() || null,
           brief_purpose: form.deskripsi.trim(),
+          status: 'Diajukan',
         },
       ])
       .select('reference_number')
