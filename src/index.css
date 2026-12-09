@@ -47,3 +47,102 @@ html.dark .text-\[\#1F5E47\] {
 html.dark .bg-\[\#1F5E47\] {
   background-color: #267356 !important;
 }
+
+/* =========================================
+   DARK MODE GLOBAL - RUANGPULIH
+   ========================================= */
+html.dark {
+  color-scheme: dark;
+}
+
+/* Latar Utama (#F9FAF8 / #FBFBF9) -> Deep Forest Charcoal */
+html.dark body,
+html.dark .bg-\[\#F9FAF8\],
+html.dark .bg-\[\#FBFBF9\],
+html.dark .bg-\[\#FBFBF9\]\/95,
+html.dark [style*="background-color: rgb(249, 250, 248)"],
+html.dark [style*="background-color: #F9FAF8"],
+html.dark [style*="background-color: rgb(251, 251, 249)"],
+html.dark [style*="background-color: #FBFBF9"] {
+  background-color: #111614 !important;
+  color: #f1f5f3 !important;
+}
+
+/* Permukaan Kartu & Modal (#FFFFFF) -> Dark Sage Surface */
+html.dark .bg-white,
+html.dark [style*="background-color: rgb(255, 255, 255)"],
+html.dark [style*="background-color: #FFFFFF"],
+html.dark [style*="background-color: #fff"] {
+  background-color: #18201d !important;
+}
+
+/* Kartu Statistik Pastel di Dasbor Admin */
+html.dark [style*="background-color: rgb(233, 243, 238)"],
+html.dark [style*="background-color: #E9F3EE"],
+html.dark .bg-\[\#E9F3EE\] {
+  background-color: #192d25 !important;
+}
+
+html.dark [style*="background-color: rgb(237, 242, 247)"],
+html.dark [style*="background-color: #EDF2F7"] {
+  background-color: #1a2634 !important;
+}
+
+html.dark [style*="background-color: rgb(245, 239, 230)"],
+html.dark [style*="background-color: #F5EFE6"] {
+  background-color: #2b241b !important;
+}
+
+html.dark [style*="background-color: rgb(253, 248, 238)"],
+html.dark [style*="background-color: #FDF8EE"],
+html.dark .bg-\[\#FDF8EE\] {
+  background-color: #2d2518 !important;
+}
+
+/* Teks Utama (#181C1A) -> Putih Lembut */
+html.dark .text-\[\#181C1A\],
+html.dark [style*="color: rgb(24, 28, 26)"],
+html.dark [style*="color: #181C1A"] {
+  color: #f1f5f3 !important;
+}
+
+/* Teks Sekunder / Deskripsi (#4B5550 / #5A635E) -> Abu-abu Kehijauan Terang */
+html.dark .text-\[\#4B5550\],
+html.dark .text-\[\#5A635E\],
+html.dark [style*="color: rgb(75, 85, 80)"],
+html.dark [style*="color: #4B5550"] {
+  color: #9ca8a2 !important;
+}
+
+/* Aksen Teks Hijau (#1F5E47) -> Hijau Sage Cerah agar terbaca di gelap */
+html.dark .text-\[\#1F5E47\],
+html.dark [style*="color: rgb(31, 94, 71)"],
+html.dark [style*="color: #1F5E47"] {
+  color: #4ade80 !important;
+}
+
+/* Tombol Utama & Badge Aktif (#1F5E47) */
+html.dark .bg-\[\#1F5E47\],
+html.dark [style*="background-color: rgb(31, 94, 71)"],
+html.dark [style*="background-color: #1F5E47"] {
+  background-color: #267356 !important;
+  color: #ffffff !important;
+}
+
+/* Border & Garis Pemisah */
+html.dark .border-\[\#E5E9E6\],
+html.dark .border-\[\#D4DDD8\],
+html.dark .border-\[\#DCE3DF\],
+html.dark .border-\[\#F2DFC1\],
+html.dark [style*="border-color: rgb(229, 233, 230)"],
+html.dark [style*="border-color: #E5E9E6"],
+html.dark [style*="border: 1px solid rgb(229, 233, 230)"],
+html.dark [style*="border: 1px solid #E5E9E6"] {
+  border-color: #26322d !important;
+}
+
+/* Hover States */
+html.dark .hover\:bg-\[\#F2F5F3\]:hover,
+html.dark .hover\:bg-\[\#FBFBF9\]:hover {
+  background-color: #202b27 !important;
+}

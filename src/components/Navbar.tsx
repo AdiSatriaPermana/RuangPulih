@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { Menu, X, Sun, Moon } from 'lucide-react';
 import supabase from '../lib/supabase';
 
 interface NavbarProps {
@@ -12,8 +12,22 @@ export default function Navbar({ onOpenHelp }: NavbarProps) {
   const navigate = useNavigate();
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    return localStorage.getItem('ruangpulih_theme') === 'dark';
+  });
 
   const isActive = (path: string) => location.pathname === path;
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isDark) {
+      root.classList.add('dark');
+      localStorage.setItem('ruangpulih_theme', 'dark');
+    } else {
+      root.classList.remove('dark');
+      localStorage.setItem('ruangpulih_theme', 'light');
+    }
+  }, [isDark]);
 
   useEffect(() => {
     const checkStatus = async () => {
@@ -42,13 +56,13 @@ export default function Navbar({ onOpenHelp }: NavbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#E5E9E6] bg-[#FBFBF9]/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-30 border-b border-[#E5E9E6] bg-[#FBFBF9]/95 backdrop-blur-sm transition-colors">
       <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6 sm:py-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           {/* Brand Logo */}
           <Link
             to="/"
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 shrink-0"
             onClick={() => setIsOpen(false)}
           >
             <svg
@@ -121,8 +135,22 @@ export default function Navbar({ onOpenHelp }: NavbarProps) {
             </button>
           </nav>
 
-          {/* Tombol Masuk / Keluar (Desktop) */}
-          <div className="hidden md:block">
+          {/* Tombol Tema + Masuk / Keluar (Desktop) */}
+          <div className="hidden md:flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setIsDark((prev) => !prev)}
+              aria-label={isDark ? 'Aktifkan Mode Terang' : 'Aktifkan Mode Gelap'}
+              title={isDark ? 'Mode Terang' : 'Mode Gelap'}
+              className="rounded-lg border border-[#D4DDD8] bg-white p-2 text-[#4B5550] transition-colors hover:bg-[#F2F5F3]"
+            >
+              {isDark ? (
+                <Sun size={18} className="text-amber-400" />
+              ) : (
+                <Moon size={18} />
+              )}
+            </button>
+
             {isAdminLoggedIn ? (
               <button
                 type="button"
@@ -141,12 +169,25 @@ export default function Navbar({ onOpenHelp }: NavbarProps) {
             )}
           </div>
 
-          {/* Tombol Menu Mobile (Hamburger) */}
-          <div className="flex md:hidden items-center gap-3">
+          {/* Tombol Tema + Masuk + Menu Mobile (Hamburger) */}
+          <div className="flex md:hidden items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsDark((prev) => !prev)}
+              aria-label={isDark ? 'Aktifkan Mode Terang' : 'Aktifkan Mode Gelap'}
+              className="rounded-lg border border-[#D4DDD8] bg-white p-1.5 text-[#4B5550] transition-colors hover:bg-[#F2F5F3]"
+            >
+              {isDark ? (
+                <Sun size={16} className="text-amber-400" />
+              ) : (
+                <Moon size={16} />
+              )}
+            </button>
+
             {!isAdminLoggedIn && (
               <Link
                 to="/masuk"
-                className="rounded-lg border border-[#D4DDD8] bg-white px-3 py-1.5 text-xs font-semibold text-[#181C1A] transition-colors"
+                className="rounded-lg border border-[#D4DDD8] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#181C1A] transition-colors whitespace-nowrap"
               >
                 Masuk
               </Link>
@@ -158,7 +199,7 @@ export default function Navbar({ onOpenHelp }: NavbarProps) {
               className="rounded-lg p-1.5 text-[#4B5550] hover:bg-[#F2F5F3] hover:text-[#181C1A] transition-colors focus:outline-none"
               aria-label="Toggle menu"
             >
-              {isOpen ? <X size={22} /> : <Menu size={22} />}
+              {isOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
           </div>
         </div>
